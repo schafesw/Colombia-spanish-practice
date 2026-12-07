@@ -954,3 +954,20 @@
 :root[data-theme="light"] .survival-copy strong{color:#14201a;}
 :root[data-theme="light"] .survival-copy small{color:#475569;}
 :root[data-theme="light"] .error-journal-quiz-btn{background:#fef3c7;border-color:#d97706;color:#92400e;}
+
+/* ── v135.0: Printable Pocket Trip Cheat Sheet & Trap Quick-Check ─────────── */
+.cheatsheet-body{display:grid;gap:10px;margin-top:8px;}
+.cheatsheet-acts{display:flex;flex-wrap:wrap;gap:8px;}
+.cheatsheet-grid{display:grid;gap:8px;}
+.cheatsheet-row{display:grid;gap:2px;width:100%;text-align:left;padding:9px 11px;border-radius:11px;border:1px solid var(--border);background:var(--card-2);color:var(--text);cursor:pointer;}
+.cheatsheet-row strong{font-size:0.84rem;color:var(--text);}
+.cheatsheet-row small{font-size:0.74rem;color:var(--muted);}
+.gt-quiz-toggle.active{border-color:var(--gold);background:rgba(245,196,81,0.16);color:var(--gold);}
+:root[data-theme="light"] .cheatsheet-row{background:#ffffff;border-color:rgba(20,32,26,0.15);}
+:root[data-theme="light"] .gt-quiz-toggle.active{background:#fef3c7;border-color:#d97706;color:#92400e;}
+@media print{
+  #topbar,.tab-bar,.lesson-view-tabs,.daily-row,.starter-more-tools:not(.trip-cheatsheet-fold),.cheatsheet-acts,#routine-dock,#pwa-update-toast{display:none !important;}
+  body,#page-lecciones,.trip-cheatsheet-fold{background:#ffffff !important;color:#000000 !important;border:none !important;box-shadow:none !important;}
+  .cheatsheet-row{border:1px solid #cbd5e1 !important;background:#ffffff !important;color:#0f172a !important;break-inside:avoid;}
+  .cheatsheet-row strong,.cheatsheet-row small{color:#0f172a !important;}
+}

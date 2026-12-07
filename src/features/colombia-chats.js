@@ -1,8 +1,14 @@
 import { COLOMBIA_CHATS, ROLEPLAY_IMAGES } from "../../data/index.js";
+import { appStorage } from "../state/storage.js";
 import { speak } from "../audio/voice-engine.js";
 import { escapeVocabHtml } from "../core/text-utils.js";
 import { markPractice, recordSrs } from "../core/stores.js";
 import { attachMic } from "../core/speech-mic.js";
+
+const CHAT_PROGRESS_KEY="esco-chat-progress-v1";
+let chatProgress={};
+try{const cp=JSON.parse(appStorage.getItem(CHAT_PROGRESS_KEY)||"{}");if(cp&&typeof cp==="object"&&!Array.isArray(cp))chatProgress=cp;}catch(e){}
+function saveChatProgress(){try{appStorage.setItem(CHAT_PROGRESS_KEY,JSON.stringify(chatProgress));}catch(e){}}
 
 var chatIdx=0,chatTurn=0,chatSolved=false,chatWrongIds=[],chatCoachMsg="",chatFirstTryOk=0,chatShowEn=false,chatEarsFirst=false,chatBotRevealed=false;
 export function mountColombiaChatsLab(parent){
@@ -13,11 +19,13 @@ export function mountColombiaChatsLab(parent){
   const sec=document.createElement("section");sec.className="bridge-trainer-card colombia-chats-card";
   const render=()=>{
     const ch=COLOMBIA_CHATS[chatIdx%COLOMBIA_CHATS.length];
+    if(chatTurn>=ch.turns.length&&!chatProgress[ch.id]){chatProgress[ch.id]=true;saveChatProgress();}
+    const doneChats=COLOMBIA_CHATS.filter(c=>chatProgress[c.id]).length;
     const chatHero=(typeof ROLEPLAY_IMAGES!=="undefined"&&ROLEPLAY_IMAGES[ch.id])
       ?`<div class="chat-hero-banner rp-hero-banner"><img src="${ROLEPLAY_IMAGES[ch.id]}" alt="${escapeVocabHtml(ch.title)} · ${escapeVocabHtml(ch.place)}"/><span class="region-hero-badge">${escapeVocabHtml(ch.place)}</span></div>`
       :"";
     sec.innerHTML=`<div class="brain-head-row">
-        <div class="bridge-kicker">💬 COLOMBIA CHATS · REAL 4-TURN ROLEPLAY</div>
+        <div class="bridge-kicker">💬 COLOMBIA CHATS · ${doneChats}/${COLOMBIA_CHATS.length} COMPLETED</div>
         <button type="button" class="brain-pill-toggle chat-ears-pill${chatEarsFirst?" active":""}" aria-pressed="${chatEarsFirst?"true":"false"}">🎧 Ears-First: ${chatEarsFirst?"ON":"OFF"}</button>
       </div>
       <div class="chat-tabs" role="tablist" aria-label="Colombia chat scenarios"></div>
@@ -39,7 +47,7 @@ export function mountColombiaChatsLab(parent){
     COLOMBIA_CHATS.forEach((item,i)=>{
       const b=document.createElement("button");b.type="button";b.className="reg-tab-btn"+(i===chatIdx?" active":"");
       b.setAttribute("role","tab");b.setAttribute("aria-selected",i===chatIdx?"true":"false");b.tabIndex=i===chatIdx?0:-1;
-      b.textContent=`${item.emoji} ${item.title}`;
+      b.textContent=`${chatProgress[item.id]?"✅ ":""}${item.emoji} ${item.title}`;
       b.onclick=()=>{chatIdx=i;chatTurn=0;chatSolved=false;chatWrongIds=[];chatCoachMsg="";chatFirstTryOk=0;chatShowEn=false;chatBotRevealed=false;render();};
       tabRow.appendChild(b);
     });

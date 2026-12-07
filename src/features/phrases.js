@@ -253,6 +253,10 @@ export function renderFraseMenu(){
   });
   const conversationGroup=document.createElement("section");conversationGroup.className="fr-conversation-group";
   if(typeof BRANCHING_ROLEPLAYS!=="undefined"&&BRANCHING_ROLEPLAYS.length){
+    const RP_PROG_KEY="esco-rp-progress-v1";
+    let rpProgress={};
+    try{const rp=JSON.parse(appStorage.getItem(RP_PROG_KEY)||"{}");if(rp&&typeof rp==="object"&&!Array.isArray(rp))rpProgress=rp;}catch(e){}
+    const saveRpProgress=()=>{try{appStorage.setItem(RP_PROG_KEY,JSON.stringify(rpProgress));}catch(e){}};
     let rpScenarioIdx=0,rpTurnIdx=0,rpPickedOpt=null;
     const rpCard=document.createElement("section");rpCard.className="bridge-trainer-card branching-roleplay-card";
     rpCard.setAttribute("aria-label","Interactive Colombian branching roleplay simulator");
@@ -266,8 +270,9 @@ export function renderFraseMenu(){
       const turns=scen.turns||[];
       const turn=turns[rpTurnIdx%turns.length]||{};
       const blind=isBlindEarActive()&&!rpBlindPeek;
+      const rpDoneCnt=BRANCHING_ROLEPLAYS.filter(s=>rpProgress[s.id]).length;
       const rpHero=(typeof ROLEPLAY_IMAGES!=="undefined"&&ROLEPLAY_IMAGES[scen.id])?`<div class="rp-hero-banner"><img src="${ROLEPLAY_IMAGES[scen.id]}" alt="${escapeVocabHtml(scen.title)}"/><span class="region-hero-badge">${escapeVocabHtml(scen.title)}</span></div>`:"";
-      rpCard.innerHTML=`<div class="bridge-kicker-row"><div class="bridge-kicker">🎭 SIMULADOR DE CONVERSACIÓN · INTERACTIVE BRANCHING ROLEPLAY</div><button type="button" class="blind-ear-chip${isBlindEarActive()?" active":""}" aria-pressed="${isBlindEarActive()?"true":"false"}">🎧 Blind-Ear: ${isBlindEarActive()?"ON":"OFF"}</button></div>
+      rpCard.innerHTML=`<div class="bridge-kicker-row"><div class="bridge-kicker">🎭 SIMULADOR DE CONVERSACIÓN · ${rpDoneCnt}/${BRANCHING_ROLEPLAYS.length} COMPLETED</div><button type="button" class="blind-ear-chip${isBlindEarActive()?" active":""}" aria-pressed="${isBlindEarActive()?"true":"false"}">🎧 Blind-Ear: ${isBlindEarActive()?"ON":"OFF"}</button></div>
         <div class="bridge-context">Choose a real-life Colombian scenario, listen to the speaker, and pick how you want to reply:</div>
         <div class="reg-tabs-row rp-scenario-tabs" role="tablist" aria-label="Roleplay scenarios"></div>
         ${rpHero}
@@ -299,7 +304,7 @@ export function renderFraseMenu(){
         b.setAttribute("role","tab");
         b.setAttribute("aria-selected",idx===rpScenarioIdx?"true":"false");
         b.tabIndex=idx===rpScenarioIdx?0:-1;
-        b.textContent=sc.title;
+        b.textContent=(rpProgress[sc.id]?"✅ ":"")+sc.title;
         b.onclick=()=>{
           rpScenarioIdx=idx;rpTurnIdx=0;rpPickedOpt=null;
           if(sc.turns&&sc.turns[0])speak(sc.turns[0].npcEs,0.75);
@@ -318,6 +323,7 @@ export function renderFraseMenu(){
           rpPickedOpt=oIdx;
           markPractice("phrases",opt.es);
           if(typeof recordSrs==="function")recordSrs("rp|"+opt.es,true);
+          if(rpTurnIdx+1>=turns.length&&!rpProgress[scen.id]){rpProgress[scen.id]=true;saveRpProgress();}
           /* Synchronous speak inside tap handler for iPhone Safari */
           speak(opt.es,0.75);
           renderRp("reply");

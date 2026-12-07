@@ -1,7 +1,7 @@
 import { SPEAKING_FRAMES, SLOT_SWAP_MATRICES, SPEAKING_GUIDE } from "../../data/index.js";
 import { speak } from "../audio/voice-engine.js";
-import { escapeVocabHtml, lpEl, normalizeQuizText } from "../core/text-utils.js";
-import { markPractice, recordSrs, recordSpeakingError, clearSpeakingError, missionProgress, saveMissions, readingProgress, saveReadings } from "../core/stores.js";
+import { escapeVocabHtml, lpEl, normalizeQuizText, showAppToast } from "../core/text-utils.js";
+import { markPractice, recordSrs, recordSpeakingError, clearSpeakingError, missionProgress, saveMissions, readingProgress, saveReadings, getStarredPhrases } from "../core/stores.js";
 import { attachMic, openMicPanel } from "../core/speech-mic.js";
 import { actions } from "./navigation.js";
 import { lpSpeakBtn, setLeccionesFocusMode } from "./lesson-player.js";
@@ -507,4 +507,40 @@ export function renderSurvivalCard(root){
     list.appendChild(row);
   });
   fold.appendChild(list);root.appendChild(fold);
+}
+
+const CHEATSHEET_CORE=[
+  {tag:"🧭 Street Grid",es:"Calle (E–W) · Carrera (N–S) · # 85-12 = 12m past Cra 85",en:"Look at street signs; confirm plates before entering Uber/taxi."},
+  {tag:"💳 Pay & Change",es:"A una cuota, por favor · ¿Puedo pagar por Nequi? · ¿Tiene sencillo?",en:"Always say '1 installment' on credit cards; pesos (never USD) at ATMs."},
+  {tag:"🙏 Politeness",es:"¿Me regala un tinto? · Qué pena con usted · ¡De una! · Con mucho gusto",en:"Colombians soften requests with '¿Me regala…?' and respond warmly."},
+  {tag:"🪗 La Guajira",es:"¡Quiubo primo! Pasa a la terraza · Está haciendo mucho bochorno",en:"San Juan del Cesar porch greetings, sancocho, friche & vallenato."}
+];
+
+export function renderPocketCheatSheet(root){
+  const fold=document.createElement("details");fold.className="starter-more-tools trip-cheatsheet-fold";fold.dataset.lessonView="practice";
+  const starred=getStarredPhrases().slice(0,12);
+  fold.innerHTML=`<summary><span>🪪 Pocket Trip Cheat Sheet (Offline / PDF)</span><small>Print or copy · ${starred.length} starred ▾</small></summary>
+    <div class="cheatsheet-body">
+      <div class="cheatsheet-acts"><button type="button" class="lp-nav-btn primary cs-print-btn">🖨️ Print / Save PDF</button><button type="button" class="lp-nav-btn cs-copy-btn">📋 Copy Pocket Text</button></div>
+      <div class="cheatsheet-grid"></div>
+    </div>`;
+  const grid=fold.querySelector(".cheatsheet-grid");
+  const allRows=[
+    ...SURVIVAL_EMERGENCY_BANK.map(x=>({tag:x.tag,es:x.es,en:x.en})),
+    ...CHEATSHEET_CORE,
+    ...starred.map(s=>({tag:`⭐ ${s.source||"Saved"}`,es:s.text,en:s.en||"Saved personal phrase"}))
+  ];
+  allRows.forEach(item=>{
+    const row=document.createElement("button");row.type="button";row.className="cheatsheet-row";
+    row.innerHTML=`<span class="survival-tag">${escapeVocabHtml(item.tag)}</span><strong>${escapeVocabHtml(item.es)}</strong><small>${escapeVocabHtml(item.en)}</small>`;
+    row.onclick=()=>speak(item.es,0.78);
+    grid.appendChild(row);
+  });
+  fold.querySelector(".cs-print-btn").onclick=()=>{fold.open=true;if(typeof window.print==="function")window.print();};
+  fold.querySelector(".cs-copy-btn").onclick=()=>{
+    const txt="ESPANOL COLOMBIA - POCKET TRIP CARD\n\n"+allRows.map(r=>`[${r.tag}] ${r.es} -> ${r.en}`).join("\n");
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>showAppToast("✅ Pocket cheat sheet copied!","ok"),()=>prompt("Copy pocket cheat sheet:",txt));
+    else prompt("Copy pocket cheat sheet:",txt);
+  };
+  root.appendChild(fold);
 }

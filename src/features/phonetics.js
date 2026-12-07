@@ -94,6 +94,15 @@ export function renderMinimalPairs(){
   const root=document.getElementById("minimal-pairs-list");
   if(!root||typeof MINIMAL_PAIRS==="undefined")return;
   root.innerHTML="";
+  const testCta=document.createElement("button");testCta.type="button";testCta.className="lp-nav-btn primary minimal-test-cta";
+  testCta.style.marginBottom="10px";
+  testCta.textContent="🎧 Blind-Test These Minimal Pairs →";
+  testCta.onclick=()=>{
+    showPhonetic("ear");
+    const eq=document.getElementById("phonetic-ear-quiz");
+    if(eq){eq.scrollIntoView({behavior:"smooth",block:"start"});const btn=eq.querySelector('[data-ear="pairs"]');if(btn)btn.click();}
+  };
+  root.appendChild(testCta);
   MINIMAL_PAIRS.forEach(pair=>{
     const card=document.createElement("article");card.className="minimal-pair-card";
     card.innerHTML=`<div class='minimal-pair-words'><button type='button' class='minimal-word'><strong>${escapeVocabHtml(pair.a)}</strong><small>${escapeVocabHtml(pair.aEn)}</small></button><span class='minimal-vs'>vs.</span><button type='button' class='minimal-word'><strong>${escapeVocabHtml(pair.b)}</strong><small>${escapeVocabHtml(pair.bEn)}</small></button></div><div class='minimal-pair-tip'>${escapeVocabHtml(pair.tip)}</div><div class='minimal-pair-actions'></div>`;
@@ -211,7 +220,7 @@ export function renderPhoneticEarQuiz(){
   let earMode="pairs";
   let qi=0,score=0,total=0,answered=false;
   const draw=()=>{
-    const bank=earMode==="stress"?makeBank(STRESS_ACCENT_PAIRS):makeBank(MINIMAL_PAIRS);
+    const bank=earMode==="stress"?makeBank(STRESS_ACCENT_PAIRS):(earMode==="mix"?[...makeBank(MINIMAL_PAIRS),...makeBank(STRESS_ACCENT_PAIRS)]:makeBank(MINIMAL_PAIRS));
     const q=bank[qi%bank.length];
     const opts=[{w:q.word,en:q.en},{w:q.other,en:q.otherEn}].sort(()=>Math.random()-0.5);
     answered=false;
@@ -219,6 +228,7 @@ export function renderPhoneticEarQuiz(){
       <div class="vf-mode-bar" style="margin-bottom:10px">
         <button type="button" class="vf-mode-btn${earMode==="pairs"?" active":""}" data-ear="pairs">👂 Minimal Pairs</button>
         <button type="button" class="vf-mode-btn${earMode==="stress"?" active":""}" data-ear="stress">🎯 Stress &amp; Accents</button>
+        <button type="button" class="vf-mode-btn${earMode==="mix"?" active":""}" data-ear="mix">🔀 Mix All</button>
       </div>
       <div class="bridge-kicker">👂 SOUND CATCHER · EAR TRAINING (${score}/${total})</div>
       <div class="bridge-context">Listen carefully, then pick which Spanish word was spoken: <strong>${escapeVocabHtml(q.pairLabel)}</strong></div>
