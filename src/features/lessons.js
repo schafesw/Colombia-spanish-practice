@@ -29,7 +29,7 @@ import {
   renderRapida, renderSpeakingErrorJournal, resetRrSession,
 } from "./rapida.js";
 import {
-  renderMission, frameDayNumber, renderFramePractice, renderReading, VOICE_NOTE_SCENES, renderVoiceNoteLab, renderSurvivalCard,
+  renderMission, frameDayNumber, renderFramePractice, renderReading, VOICE_NOTE_SCENES, renderVoiceNoteLab, renderSurvivalCard, renderPocketCheatSheet,
 } from "./speaking-labs.js";
 import {
   LESSON_STAGES, FOCUS_LESSON_SETS,
@@ -473,6 +473,7 @@ export function renderLessons(){
   drawVnList();
   vnFold.append(vnRegBar,vnGrid);root.appendChild(vnFold);
   renderSurvivalCard(root);
+  renderPocketCheatSheet(root);
 
   /* Lessons grouped into a speaking-first progression (shared LESSON_STAGES) */
   const roadmap=lpEl("lesson-roadmap");
@@ -640,7 +641,7 @@ export function renderLessons(){
   const bkFold=document.createElement("details");bkFold.className="starter-more-tools";bkFold.dataset.lessonView="practice";
   bkFold.innerHTML="<summary><span>💾 Legacy text backup</span><small>Use Profile drawer for .json file backup</small></summary>";
   const bk=document.createElement("div");bk.className="backup-row";
-  const BK_KEYS=["esco-quiz-v1","esco-srs-v1","esco-speaking-errors-v1","esco-lesson-progress-v1","esco-lesson-scores-v1","esco-stage-mastery-v1","esco-mission-progress-v1","esco-reading-progress-v1","esco-routine-v1","esco-routine-v2","esco-routine-v3","esco-practice-v1","esco-days-v1","esco-week-days-v1","esco-today-actions-v1"];
+  const BK_KEYS=["esco-quiz-v1","esco-srs-v1","esco-speaking-errors-v1","esco-lesson-progress-v1","esco-lesson-scores-v1","esco-stage-mastery-v1","esco-mission-progress-v1","esco-reading-progress-v1","esco-rp-progress-v1","esco-chat-progress-v1","esco-routine-v1","esco-routine-v2","esco-routine-v3","esco-practice-v1","esco-days-v1","esco-week-days-v1","esco-today-actions-v1"];
   const b1=document.createElement("button");b1.type="button";b1.className="backup-btn";b1.textContent="💾 Copy backup";
   b1.onclick=()=>{
     const data={};BK_KEYS.forEach(k=>{const v=appStorage.getItem(k);if(v)data[k]=v;});

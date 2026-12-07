@@ -3,7 +3,7 @@ import { appStorage } from "../state/storage.js";
 import { appState } from "../state/app-state.js";
 import { speak } from "../audio/voice-engine.js";
 import { escapeVocabHtml, applyQuizFitClasses } from "../core/text-utils.js";
-import { markPractice, getStarredPhrases } from "../core/stores.js";
+import { markPractice, getStarredPhrases, recordSrs } from "../core/stores.js";
 import { attachMic } from "../core/speech-mic.js";
 import { RR_BANK, storedMissedQuestionCount } from "../core/quiz-bank.js";
 import { pmFilteredPool, renderPictureMatchDeck } from "./picture-match.js";
@@ -39,8 +39,16 @@ export function mountNaturalEarLab(parent){
     c.choices.forEach(opt=>{
       const b=document.createElement("button");b.type="button";
       b.className="vv-quiz-opt"+(nePicked===opt?(opt===c.answer?" is-right":" is-wrong"):(nePicked&&opt===c.answer?" is-right":""));
+      b.disabled=nePicked!==null;
       b.textContent=opt;
-      b.onclick=()=>{nePicked=opt;neReveal=true;markPractice("phrases",c.fast);renderNe();speak(c.fast,0.95);};
+      b.onclick=()=>{
+        if(nePicked!==null)return;
+        nePicked=opt;neReveal=true;
+        markPractice("phrases",c.fast);
+        recordSrs("ne|"+c.id,opt===c.answer);
+        renderNe();
+        speak(c.fast,0.95);
+      };
       chBox.appendChild(b);
     });
     const foot=card.querySelector(".ne-foot");
@@ -58,36 +66,63 @@ export function mountNaturalEarLab(parent){
 
 export function mountGringoTrapLab(parent){
   if(!parent||typeof GRINGO_TRAPS==="undefined"||!GRINGO_TRAPS.length)return;
-  let gtIdx=0;
+  let gtIdx=0,gtQuizOn=false,gtPicked=null;
   const card=document.createElement("section");card.className="bridge-trainer-card gringo-trap-card";
   const renderGt=()=>{
     const g=GRINGO_TRAPS[gtIdx%GRINGO_TRAPS.length];
+    const d1=GRINGO_TRAPS[(gtIdx+2)%GRINGO_TRAPS.length];
+    const d2=GRINGO_TRAPS[(gtIdx+5)%GRINGO_TRAPS.length];
+    const quizOpts=[...new Set([g.local,d1.local,d2.local])].sort(()=>Math.random()-0.5);
     card.innerHTML=`<div class="bridge-kicker">🚧 GRINGO-TRAP FIXER · STOP WORD-FOR-WORD TRANSLATIONS</div>
       <div class="bridge-context"><strong>Goal:</strong> ${escapeVocabHtml(g.intent)}</div>
-      <div class="gt-compare-grid">
+      <div class="gt-compare-grid"${gtQuizOn&&gtPicked===null?" hidden":""}>
         <div class="gt-box gt-avoid"><span>❌ Literal English Trap</span><strong>${escapeVocabHtml(g.trap)}</strong></div>
         <div class="gt-box gt-local" role="button" tabindex="0"><span>✅ Natural Colombian</span><strong>${escapeVocabHtml(g.local)} 🔊</strong></div>
       </div>
-      <div class="tvc-why">💡 ${escapeVocabHtml(g.why)}</div>
+      ${gtQuizOn?`<div class="gt-quiz-box"><div class="rp-options-label">🎯 Quick Fix Check: How do Colombians say <strong>"${escapeVocabHtml(g.intent)}"</strong> (instead of “${escapeVocabHtml(g.trap)}”)?</div><div class="bridge-opts gt-quiz-opts"></div><div class="bridge-fb gt-quiz-fb"></div></div>`:""}
+      <div class="tvc-why">${gtQuizOn&&gtPicked===null?"💡 Pick the natural Colombian swap above to reveal the cultural note.":"💡 "+escapeVocabHtml(g.why)}</div>
       <div class="bridge-actions gt-foot"></div>`;
     const gtLocalEl=card.querySelector(".gt-local");
     const playGt=()=>{markPractice("phrases",g.tts);speak(g.tts,0.8);};
     gtLocalEl.onclick=playGt;
     gtLocalEl.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();playGt();}};
+    if(gtQuizOn){
+      const qWrap=card.querySelector(".gt-quiz-opts"),qFb=card.querySelector(".gt-quiz-fb");
+      quizOpts.forEach(opt=>{
+        const b=document.createElement("button");b.type="button";
+        b.className="bridge-opt"+(gtPicked===opt?(opt===g.local?" ok":" no"):(gtPicked&&opt===g.local?" ok":""));
+        b.disabled=gtPicked!==null;
+        b.textContent=opt;
+        b.onclick=()=>{
+          if(gtPicked!==null)return;
+          gtPicked=opt;
+          const ok=opt===g.local;
+          markPractice("phrases",g.tts);
+          recordSrs("gt|"+g.id,ok);
+          speak(g.tts,0.8);
+          renderGt();
+        };
+        qWrap.appendChild(b);
+      });
+      if(gtPicked!==null)qFb.textContent=gtPicked===g.local?"✅ ¡Local! Added to SRS schedule.":"❌ Natural fix: "+g.local+" (queued for SRS review)";
+    }
     const foot=card.querySelector(".gt-foot");
     const hear=document.createElement("button");hear.type="button";hear.className="lp-nav-btn primary";hear.textContent="🔊 Hear Local Example";
     hear.onclick=playGt;
+    const quizToggle=document.createElement("button");quizToggle.type="button";quizToggle.className="lp-nav-btn gt-quiz-toggle"+(gtQuizOn?" active":"");
+    quizToggle.textContent=gtQuizOn?"👁️ Study Card":"🎯 Test Trap";
+    quizToggle.onclick=()=>{gtQuizOn=!gtQuizOn;gtPicked=null;renderGt();};
     const prev=document.createElement("button");prev.type="button";prev.className="lp-nav-btn";prev.textContent="‹ Prev";
-    prev.onclick=()=>{gtIdx=(gtIdx-1+GRINGO_TRAPS.length)%GRINGO_TRAPS.length;renderGt();};
+    prev.onclick=()=>{gtIdx=(gtIdx-1+GRINGO_TRAPS.length)%GRINGO_TRAPS.length;gtPicked=null;renderGt();};
     const next=document.createElement("button");next.type="button";next.className="lp-nav-btn";next.textContent=`Next (${(gtIdx%GRINGO_TRAPS.length)+1}/${GRINGO_TRAPS.length}) ›`;
-    next.onclick=()=>{gtIdx=(gtIdx+1)%GRINGO_TRAPS.length;renderGt();};
+    next.onclick=()=>{gtIdx=(gtIdx+1)%GRINGO_TRAPS.length;gtPicked=null;renderGt();};
     const rand=document.createElement("button");rand.type="button";rand.className="lp-nav-btn";rand.textContent="🎲 Random";
-    rand.onclick=()=>{const r=Math.floor(Math.random()*GRINGO_TRAPS.length);gtIdx=(r===gtIdx&&GRINGO_TRAPS.length>1)?(r+1)%GRINGO_TRAPS.length:r;renderGt();};
-    foot.append(hear,prev,next,rand);
+    rand.onclick=()=>{const r=Math.floor(Math.random()*GRINGO_TRAPS.length);gtIdx=(r===gtIdx&&GRINGO_TRAPS.length>1)?(r+1)%GRINGO_TRAPS.length:r;gtPicked=null;renderGt();};
+    foot.append(hear,quizToggle,prev,next,rand);
     attachMic(foot,g.tts,"phrases");
   };
   renderGt();
-  card.addEventListener("gt-jump",e=>{gtIdx=Number(e.detail)||0;renderGt();});
+  card.addEventListener("gt-jump",e=>{gtIdx=Number(e.detail)||0;gtPicked=null;renderGt();});
   parent.appendChild(card);
 }
 
